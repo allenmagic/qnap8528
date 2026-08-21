@@ -33,7 +33,7 @@ dmesg | tail                                     # probe 匹配到配置时会�
 NixOS 打包（flake）：
 
 ```sh
-nix build                 # 在仓库内构建模块（针对 nixpkgs-unstable 默认内核，仅作验证；flake 构建只包含已 git add 的文件）
+nix build                 # 在仓库内构建模块（针对 nixos-26.05 稳定分支的默认内核，仅作验证；flake 构建只包含已 git add 的文件）
 nix flake check           # 以 flake check 方式运行同一构建
 ```
 
@@ -88,7 +88,7 @@ nix flake check           # 以 flake check 方式运行同一构建
 
 ### NixOS 打包（flake）
 
-- `flake.nix` — 输出 `overlays.default`、`nixosModules.default`、`packages`/`checks`（x86_64-linux）。`inputs.nixpkgs`（nixos-unstable）只用于仓库内 `nix build`；作为 flake 输入被使用时，模块针对宿主系统自己的 nixpkgs/内核编译。
+- `flake.nix` — 输出 `overlays.default`、`nixosModules.default`、`packages`/`checks`（x86_64-linux）。`inputs.nixpkgs`（nixos-26.05 稳定分支）只用于仓库内 `nix build`；作为 flake 输入被使用时，模块针对宿主系统自己的 nixpkgs/内核编译。
 - `nix/overlay.nix` — 扩展 `linuxPackagesFor`，把 `qnap8528` 注入每个内核包集合，使 `config.boot.kernelPackages.qnap8528` 始终对应当前运行内核。
 - `nix/qnap8528.nix` — 包定义：`src = ../.`（仓库根），版本号运行时从 `dkms.conf` 解析（不新增同步点）；`buildPhase` 为 `make -C src KERNEL_DIR=...`；安装到 `$out/lib/modules/<modDirVersion>/extra/`，depmod 由 NixOS 的 `makeModulesClosure` 处理。
 - `nix/module.nix` — NixOS 模块 `hardware.qnap8528`：`enable` + `skipHwCheck`/`blinkSwOnly`/`preserveLeds` 选项（合成为 `boot.extraModprobeConfig`），并自动引入 overlay、设置 `boot.extraModulePackages` 与 `boot.kernelModules`。
@@ -101,4 +101,4 @@ nix flake check           # 以 flake check 方式运行同一构建
 
 ### examples/
 
-面向用户的 bash 脚本（基于 sysfs 统计或 blktrace 的磁盘活动 LED 监控脚本、状态 LED 辅助脚本），有自己的 README。不属于模块构建的一部分。
+面向用户的 bash 脚本（基于 sysfs 统计或 blktrace 的磁盘活动 LED 监控脚本、状态 LED 辅助脚本）和 `fancontrol.conf`（TS-564 风扇自动控温示例配置，README 的"使用 fancontrol 自动控温"一节引用它），有自己的 README。不属于模块构建的一部分。

@@ -40,7 +40,7 @@ stdenv.mkDerivation {
 
   meta = with lib; {
     description = "Linux kernel driver for the QNAP ITE8528 embedded controller (fans, temperatures, LEDs, buttons, VPD)";
-    homepage = "https://github.com/0xGiddi/qnap8528";
+    homepage = "https://github.com/allenmagic/qnap8528";
     license = licenses.gpl2Plus;
     platforms = platforms.x86;
   };

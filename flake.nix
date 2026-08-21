@@ -2,8 +2,10 @@
   description = "QNAP ITE8528 EC kernel module";
 
   # Only used for `nix build`/`nix flake check` inside this repository.
-  # When consumed as a flake input, the module builds against the host's own nixpkgs.
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # When consumed as a flake input, the module builds against the host's own nixpkgs
+  # (the system's kernel, whatever branch it uses). Pin to the current stable
+  # NixOS release so in-repo checks match what stable users actually run.
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
   outputs =
     { self, nixpkgs }:

@@ -18,6 +18,7 @@
   - [EuP 与电源恢复模式](#eup-与电源恢复模式)
   - [按键与开关](#按键与开关)
   - [风扇报告/控制与温度传感器](#风扇报告控制与温度传感器)
+    - [使用 fancontrol 自动控温](#使用-fancontrol-自动控温)
   - [系统 LED 控制](#系统-led-控制)
   - [磁盘槽位 LED 控制](#磁盘槽位-led-控制)
   - [未来可能的功能](#未来可能的功能)
@@ -129,7 +130,7 @@ qnap8528 项目是一个内核模块，通过通用内核 API 和子系统暴露
 注意事项：
 
  - flake 构建只能看到已提交到 git 的文件；`nixos-rebuild` 之前请先对新增文件执行 `git add`。
- - 在仓库内执行 `nix build` 是针对 nixpkgs-unstable 的默认内核构建模块（CI 式检查）；上面的 NixOS 模块才是正式的安装方式。
+ - 在仓库内执行 `nix build` 是针对 nixos-26.05 稳定分支的默认内核构建模块（CI 式检查）；上面的 NixOS 模块才是正式的安装方式。本仓库的 nixpkgs 输入只影响仓库内验证构建，不影响你的系统（系统使用你自己配置中的 nixpkgs）。
  - 如果新版 NixOS 内核编译模块失败，可暂时固定旧内核，例如 `boot.kernelPackages = pkgs.linuxPackages_6_12;`，待修复后再升级。
 
 ### 使用 Modprobe 开机自动加载模块
@@ -261,6 +262,65 @@ EuP 模式的有效值：
 
 **为什么不在运行时枚举风扇：**\
 作者尝试过在运行时枚举风扇：组合检查风扇状态 EC 寄存器中的风扇状态、检查 PWM 值在 `0` 到 `255` 之间、检查报告的 RPM 不是垃圾值（例如作者设备上的 `65535`）。但 RPM 检查不够充分，垃圾值不总是 MAX_SHORT 之类易于检测的值。这种枚举方式还会延长模块加载时间。如果需要此功能，实现起来并不难，请创建 issue 提出请求。
+
+#### 使用 fancontrol 自动控温
+
+本模块只暴露风扇报告（`fanY_input`）和 PWM 控制（`pwmX`）接口，不内置控温策略，推荐使用 `fancontrol`（lm-sensors）或类似脚本实现自动控温。
+
+TS-564 的对应关系：单风扇 `fan1`（EC 第 1 风扇组）→ `pwm1`。完整的开箱配置见 `examples/fancontrol.conf`，核心内容如下：
+
+```ini
+INTERVAL=5
+FCTEMPS=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input
+FCFANS=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=/sys/devices/platform/qnap8528/hwmon/hwmon*/fan1_input
+MINTEMP=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input=40
+MAXTEMP=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input=70
+MINSTOP=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=30
+MINSTART=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=60
+```
+
+**NixOS**：使用内置的 `hardware.fancontrol` 模块（生成 `/etc/fancontrol` 并运行 systemd 服务），配置内容可直接内联：
+
+```nix
+{
+  hardware.qnap8528.enable = true;
+  hardware.fancontrol = {
+    enable = true;
+    config = ''
+      INTERVAL=5
+      FCTEMPS=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input
+      FCFANS=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=/sys/devices/platform/qnap8528/hwmon/hwmon*/fan1_input
+      MINTEMP=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input=40
+      MAXTEMP=/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input=70
+      MINSTOP=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=30
+      MINSTART=/sys/devices/platform/qnap8528/hwmon/hwmon*/pwm1=60
+    '';
+  };
+}
+```
+
+也可以直接引用仓库中的示例文件（单一来源，仓库更新后自动跟随；需要把 `inputs` 传入模块参数）：
+
+```nix
+{ inputs, ... }:
+{
+  hardware.qnap8528.enable = true;
+  hardware.fancontrol = {
+    enable = true;
+    config = builtins.readFile "${inputs.qnap8528}/examples/fancontrol.conf";
+  };
+}
+```
+
+**Debian 等系统**：`apt install lm-sensors fancontrol`，把 `examples/fancontrol.conf` 复制为 `/etc/fancontrol`（或用 `pwmconfig` 自动生成），然后 `systemctl enable --now fancontrol`。
+
+注意事项：
+
+ - **温度源**：有 x86 CPU 的机型（如 TS-564）建议用 `coretemp` 的 DTS 传感器；模块的 EC CPU 温度（hwmon 上的 `temp1`/`temp2`）来源不明（见上方注 1），EC 系统传感器索引 5–7 显示为 `temp6`–`temp8`
+ - **hwmon 路径**：`hwmonX` 编号随加载顺序变化，用设备路径 + `hwmon*/` 通配符固定
+ - **无 `pwmX_enable`**：本模块不提供自动/手动模式切换属性，fancontrol 假定始终处于手动模式，正常可用
+ - **EC 通信频率**：每次轮询产生数次 EC 读写（EC 全局互斥、每次带毫秒级延时），`INTERVAL` 不建议低于 1 秒
+ - **MINSTART/MINSTOP 需实测**：不同风扇起转/停转阈值不同，先手动向 `pwm1` 写值并观察 `fan1_input` 响应再定值
 
 ### 系统 LED 控制
 
