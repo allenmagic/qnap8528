@@ -1,105 +1,145 @@
-- [Overview](#overview)
-  - [Supported features](#supported-features)
-- [Installation Instructions](#installation-instructions)
-  - [Install instructions using DKMS](#install-instructions-using-dkms)
-  - [Installing on TrueNAS Scale](#installing-on-truenas-scale)
-    - [Compiling using Kylian's Docker container](#compiling-using-kylians-docker-container)
-    - [Install Procedure](#install-procedure)
-    - [Uninstall procedure](#uninstall-procedure)
-  - [Installing on fnOS (Feiniu OS / 飞牛 OS)](#installing-on-fnos-feiniu-os--飞牛-os)
-  - [Autoload module on startup with Modprobe](#autoload-module-on-startup-with-modprobe)
-  - [Autoload module on startup with Systemd](#autoload-module-on-startup-with-systemd)
-  - [Removing the module](#removing-the-module)
-- [How to use this module](#how-to-use-this-module)
-  - [Module Parameter](#module-parameter)
-  - [Vital Product Data (VPD) Entries](#vital-product-data-vpd-entries)
-  - [EC Firmware version and CPLD version](#ec-firmware-version-and-cpld-version)
-  - [Energy-using Products (EuP) and Power Recovery modes](#energy-using-products-eup-and-power-recovery-modes)
-  - [Buttons and switches](#buttons-and-switches)
-  - [Fan Reporting/Control and Temperature Sensors](#fan-reportingcontrol-and-temperature-sensors)
-  - [System LEDs Control](#system-leds-control)
-  - [Disk Slot LED Control](#disk-slot-led-control)
-  - [Possible Future Feature](#possible-future-feature)
-- [Supported Models](#supported-models)
-- [Question and Answers](#question-and-answers)
+- [概述](#概述)
+  - [支持的功能](#支持的功能)
+- [安装说明](#安装说明)
+  - [使用 DKMS 安装](#使用-dkms-安装)
+  - [在 TrueNAS Scale 上安装](#在-truenas-scale-上安装)
+    - [使用 Kylian 的 Docker 容器编译](#使用-kylians-docker-容器编译)
+    - [安装步骤](#安装步骤)
+    - [卸载步骤](#卸载步骤)
+  - [在 fnOS（飞牛 OS）上安装](#在-fnos飞牛-os上安装)
+  - [在 NixOS 上安装](#在-nixos-上安装)
+  - [使用 Modprobe 开机自动加载模块](#使用-modprobe-开机自动加载模块)
+  - [使用 Systemd 开机自动加载模块](#使用-systemd-开机自动加载模块)
+  - [卸载模块](#卸载模块)
+- [如何使用本模块](#如何使用本模块)
+  - [模块参数](#模块参数)
+  - [VPD（重要产品数据）条目](#vpd重要产品数据条目)
+  - [EC 固件版本与 CPLD 版本](#ec-固件版本与-cpld-版本)
+  - [EuP 与电源恢复模式](#eup-与电源恢复模式)
+  - [按键与开关](#按键与开关)
+  - [风扇报告/控制与温度传感器](#风扇报告控制与温度传感器)
+  - [系统 LED 控制](#系统-led-控制)
+  - [磁盘槽位 LED 控制](#磁盘槽位-led-控制)
+  - [未来可能的功能](#未来可能的功能)
+- [支持的型号](#支持的型号)
+- [问答](#问答)
 
 
-## Overview
+## 概述
 
-The qnap8528 project is a kernel module for exposing the ITE8528 embedded controller functionality on QNAP NAS devices via common kernel APIs and subsystems. The goal is to get as many QNAP devices that use the ITE8528 EC to be supported. This project has no affiliation with *QNAP Systems Inc.*.
+qnap8528 项目是一个内核模块，通过通用内核 API 和子系统暴露 QNAP NAS 设备上 ITE8528 嵌入式控制器（EC）的功能。目标是让尽可能多的使用 IT8528 EC 的 QNAP 设备得到支持。本项目与 *QNAP Systems Inc.* 无任何关联。
 
-### Supported features
+### 支持的功能
 
-✅ Reading EC firmware version and CPLD version\
-✅ Changing AC power recovery mode\
-✅ Changing EuP mode\
-✅ Fan reporting and control via hwmon (see note)\
-✅ Temperature reporting via hwmon (see note)\
-✅ Copy/Reset/Chassis button inputs\
-✅ System LED control (e.g. *status*, *usb*, *ident*, *jbod*)\
-✅ Disk slot LED control  (see note)\
-✅ Reading VPD entries (e.g device serial no.)
+✅ 读取 EC 固件版本和 CPLD 版本\
+✅ 修改交流电源恢复模式\
+✅ 修改 EuP 模式\
+✅ 通过 hwmon 报告和控制风扇（见注释）\
+✅ 通过 hwmon 报告温度（见注释）\
+✅ Copy/Reset/Chassis 按键输入\
+✅ 系统 LED 控制（例如 *status*、*usb*、*ident*、*jbod*）\
+✅ 磁盘槽位 LED 控制（见注释）\
+✅ 读取 VPD 条目（例如设备序列号）
 
-Sounds amazing right? below are instruction to install and use this module for yourself! If you install this module, please be kind and run a few tests to verify that all the features are working properly and report back either by creating a new issue or emailing me at `qnap8528 [AT] giddi.net`.
+听起来很棒吧？下面是本模块的安装和使用说明！如果你安装了本模块，请帮忙运行一些测试来验证所有功能是否正常，并通过创建 issue 或发送邮件到 `qnap8528 [AT] giddi.net` 反馈结果。
 
-**Note**: QM2/expansion card are not supported by this module, check out [qnap-qm2](https://github.com/0xGiddi/qnap-qm2) module.
+**注意**：本模块不支持 QM2/扩展卡，请查看 [qnap-qm2](https://github.com/0xGiddi/qnap-qm2) 模块。
 
-## Installation Instructions
-Before installing, please check the *Supported Models* table and see that your device is supported by this module, if your device is not yet supported, please check seethe Q&A for more information. The following instructions have been tested on *Debian 12 x64*.
+## 安装说明
+安装前，请先查看*支持的型号*表格，确认你的设备受本模块支持；如果你的设备尚未支持，请查看问答部分获取更多信息。以下说明已在 *Debian 12 x64* 上测试。
 
-**Disclaimer:** This kernel module is provided as-is, without any warranty of functionality or fitness for a specific purpose. The developers of this kernel module accept no liability for any damage, data loss, or system instability resulting from its use, Use at your own risk .
-### Install instructions using DKMS
+**免责声明：** 本内核模块按原样提供，不对其功能或特定用途的适用性作任何保证。开发者对因使用本模块而造成的任何损坏、数据丢失或系统不稳定不承担任何责任，使用风险自负。
+### 使用 DKMS 安装
 
-> **_⚠️ TR-464/TR-464xx/TS-253D/Qu-X05 Users:_**  It seems the device uses an ENE EC which does not return the correct chip ID, `skip_hw_check` needs to be set to true (`insmod qnap8528.ko skip_hw_check=true`), also, add this at the end of `ExecStart` in the service unit file.
+> **_⚠️ TR-464/TR-464xx/TS-253D/Qu-X05 用户：_** 这些设备似乎使用 ENE EC，返回的芯片 ID 不正确，需要将 `skip_hw_check` 设为 true（`insmod qnap8528.ko skip_hw_check=true`），另外还要在 systemd 服务单元文件的 `ExecStart` 末尾加上该参数。
 
-1. Download the latest release of the module from the [releases page](https://github.com/0xGiddi/tsx73a-ec/releases/latest) or clone the repository locally using `git clone https://github.com/0xgiddi/qnap8528.git`
-2. Extract the zip/tarball using `unzip <file>`, `tar xzf <file>`
-3. Enter the project directory `qnap8528`
-4. Compile and install the module using with `make install`
-5. Ensure the module is installed using `dkms status`
+1. 从 [releases 页面](https://github.com/allenmagic/qnap8528/releases/latest)下载最新版本，或本地克隆仓库：`git clone https://github.com/allenmagic/qnap8528.git`
+2. 解压压缩包：`unzip <文件>`、`tar xzf <文件>`
+3. 进入项目目录 `qnap8528`
+4. 使用 `make install` 编译并安装模块
+5. 使用 `dkms status` 确认模块已安装
 
-### Installing on TrueNAS Scale 
+### 在 TrueNAS Scale 上安装
 
-> **❗Important**: Updates to the TrueNAS OS will overwrite any changes made during the installation of this module, requiring the installation process to be repeated.
+> **❗重要**：TrueNAS 系统更新会覆盖安装本模块时所做的任何修改，需要重新执行安装过程。
 
-#### Compiling using Kylian's Docker container
+#### 使用 Kylian 的 Docker 容器编译
 
-Visit https://github.com/kylian-002/Truenas-qnap8528-module and follow the instructions to build the module.
-This method has the benefit that it does not require a local shell and does not require enabling TrueNAS "Developer-Mode"
-> Note: The repository and code linked above in this section are not controlled by me and should be verified independently.
+访问 https://github.com/kylian-002/Truenas-qnap8528-module 并按说明构建模块。
+这种方式的好处是不需要本地 shell，也不需要启用 TrueNAS 的"Developer-Mode"。
+> 注意：本节链接的仓库和代码不受本作者控制，请自行验证。
 
-#### Install Procedure
-> **❗Important**: TrueNAS Scale is a highly restricted operating system that does not support modifications to the host OS environment. To add this module, you must enable **Developer Mode**, which allows installation of build tools and modification of the root filesystem to include the kernel module. However, enabling Developer Mode voids official support from iXsystems on their support platforms. For more information, refer to the [TrueNAS documentation](https://www.truenas.com/docs/scale/scaletutorials/systemsettings/advanced/developermode/).  
+#### 安装步骤
+> **❗重要**：TrueNAS Scale 是一个高度受限的操作系统，不支持修改宿主操作系统环境。要添加此模块，必须启用 **Developer Mode**，它允许安装构建工具并修改根文件系统以包含内核模块。但是，启用 Developer Mode 会使 iXsystems 在其支持平台上提供的官方支持失效。更多信息请参考 [TrueNAS 文档](https://www.truenas.com/docs/scale/scaletutorials/systemsettings/advanced/developermode/)。
 
-1. Connect to TrueNAS either by using the web console, SSH or the local Linux shell.
-2. using `sudo install-dev-tools` disable the read protection on the root filesystem and install required tools.
-3. Download the latest source tarball from the [release page](https://github.com/0xGiddi/tsx73a-ec/releases/latest) and extract using `tar xzf <filename>`.
-4. Enter the `src` directory of the project `cd qnap8528-<version>/src`.
-5. Run `make`, **without `sudo`** (as `truenas_admin` or `root` if using local console)
-6. Check that the module compiled successfully with `echo $?` (should be `0`) and that the `qnap8528.ko` was created.
-7. Copy the kernel module to the Linux modules directory `sudo cp qnap8528.ko /lib/modules/$(uname -r)/extra`
-8. Run `sudo depmod -a` to updated the modules database.
-9. Module is installed and can be probed, follow [autoload-module-on-startup-with-systemd](#autoload-module-on-startup-with-systemd) to autoload on boot or manually probe using `modprobe qnap8528`.
+1. 通过 Web 控制台、SSH 或本地 Linux shell 连接 TrueNAS。
+2. 使用 `sudo install-dev-tools` 解除根文件系统的读保护并安装所需工具。
+3. 从 [release 页面](https://github.com/allenmagic/qnap8528/releases/latest)下载最新源码包并使用 `tar xzf <文件名>` 解压。
+4. 进入项目的 `src` 目录：`cd qnap8528-<版本>/src`。
+5. 运行 `make`，**不要加 `sudo`**（以 `truenas_admin` 或本地控制台的 `root` 身份）。
+6. 使用 `echo $?` 检查模块编译成功（应为 `0`），并确认生成了 `qnap8528.ko`。
+7. 将内核模块复制到 Linux 模块目录：`sudo cp qnap8528.ko /lib/modules/$(uname -r)/extra`
+8. 运行 `sudo depmod -a` 更新模块数据库。
+9. 模块已安装并可加载，可参考[使用 Systemd 开机自动加载模块](#使用-systemd-开机自动加载模块)设置开机自启，或手动执行 `modprobe qnap8528`。
 
-#### Uninstall procedure
-1. Unload the module using `modprobe -r qnap8528` or stopping the service created in previous step 9.
-2. Delete the module file `rm /lib/modules/$(uname -r)/extra/qnap8528.ko`
-3. Update modules database with `depmod -a`
+#### 卸载步骤
+1. 使用 `modprobe -r qnap8528` 卸载模块，或停止上一步骤 9 中创建的服务。
+2. 删除模块文件：`rm /lib/modules/$(uname -r)/extra/qnap8528.ko`
+3. 更新模块数据库：`depmod -a`
 
-### Installing on fnOS (Feiniu OS / 飞牛 OS)
-**fnOS** is a lightweight operating system developed in China for small and embedded systems.  
-Because it is not possible to install the toolchain directly on the host machine, a Docker environment can be used to compile the module.  
-For more details on how to set this up (in chinese), see the repository by [gzxiexl](https://github.com/gzxiexl/qnap8528/).
-> Note: FnOS, the repository and code linked above in this section are not controlled by me and should be verified independently.
+### 在 fnOS（飞牛 OS）上安装
+**fnOS** 是中国开发的一款面向小型和嵌入式系统的轻量级操作系统。
+由于无法直接在宿主机上安装工具链，可以使用 Docker 环境编译模块。
+具体设置方法（中文）见 [gzxiexl](https://github.com/gzxiexl/qnap8528/) 的仓库。
+> 注意：fnOS 以及本节链接的仓库和代码不受本作者控制，请自行验证。
 
-### Autoload module on startup with Modprobe
-1. Create the auto load file and content with `echo qnap8528 | sudo tee /etc/modules-load.d/qnap8528.conf`
-2. If load options are required, add them in an options file under `/etc/modprobe.d/qnap8528.conf` (example: `options qnap8528 skip_hw_check=true
-`)
+### 在 NixOS 上安装
 
-### Autoload module on startup with Systemd
-1. Create a new unit file `touch /etc/systemd/system/qnap8528-load-module.service`
-2. Open the file in your favorite editor and add the following:
+本仓库是一个 Nix flake，提供内核模块包和 NixOS 模块。不涉及 DKMS：NixOS 在每次内核更新时都会针对你的系统内核从源码重新编译模块。
+
+1. 将 flake 添加为输入并启用模块：
+
+```nix
+# flake.nix
+{
+  inputs.qnap8528.url = "github:allenmagic/qnap8528";
+
+  outputs = { nixpkgs, qnap8528, ... }: {
+    nixosConfigurations.your-host = nixpkgs.lib.nixosSystem {
+      modules = [
+        qnap8528.nixosModules.default
+        {
+          hardware.qnap8528.enable = true;
+        }
+      ];
+    };
+  };
+}
+```
+
+2. 重新构建并重启：`sudo nixos-rebuild switch --flake .#your-host`
+3. 验证：`lsmod | grep qnap8528`，并查看 `/sys/devices/platform/qnap8528/vpd`
+
+可选选项（映射为模块加载参数）：
+
+ - `hardware.qnap8528.skipHwCheck = true` - 适用于 ENE EC 报告错误芯片 ID 的机型（如 TS-464、TS-253D）
+ - `hardware.qnap8528.blinkSwOnly = true` - 仅使用软件方式闪烁 LED
+ - `hardware.qnap8528.preserveLeds` - 模块卸载时保留 LED 状态（默认 `true`）
+
+注意事项：
+
+ - flake 构建只能看到已提交到 git 的文件；`nixos-rebuild` 之前请先对新增文件执行 `git add`。
+ - 在仓库内执行 `nix build` 是针对 nixpkgs-unstable 的默认内核构建模块（CI 式检查）；上面的 NixOS 模块才是正式的安装方式。
+ - 如果新版 NixOS 内核编译模块失败，可暂时固定旧内核，例如 `boot.kernelPackages = pkgs.linuxPackages_6_12;`，待修复后再升级。
+
+### 使用 Modprobe 开机自动加载模块
+1. 创建自动加载文件：`echo qnap8528 | sudo tee /etc/modules-load.d/qnap8528.conf`
+2. 如需加载选项，在 `/etc/modprobe.d/qnap8528.conf` 中添加选项文件（例如：`options qnap8528 skip_hw_check=true
+`）
+
+### 使用 Systemd 开机自动加载模块
+1. 创建新的 unit 文件：`touch /etc/systemd/system/qnap8528-load-module.service`
+2. 用你喜欢的编辑器打开并添加以下内容：
 ```ini
 [Unit]
 Description=Load qnap8528 EC kernel module
@@ -107,182 +147,178 @@ Description=Load qnap8528 EC kernel module
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# Add skip_hw_check=true at the end of the following line if required (such as on TS-464)
+# 如需要（例如 TS-464），在下面这行末尾添加 skip_hw_check=true
 ExecStart=/sbin/modprobe qnap8528
 ExecStop=/sbin/modprobe -r qnap8528
 
 [Install]
 WantedBy=multi-user.target
 ```
-3. Enable the service `systemctl enable --now qnap8528-load-module.service`
-4. Check that module loaded properly `lsmod | grep qnap8528`
+3. 启用服务：`systemctl enable --now qnap8528-load-module.service`
+4. 检查模块是否已加载：`lsmod | grep qnap8528`
 
-If module is not loaded, try `systemctl daemon-reload` and `systemctl start qnap8528-load-module.service`
+如果模块未加载，尝试 `systemctl daemon-reload` 和 `systemctl start qnap8528-load-module.service`
 
-### Removing the module
-1. Stop and disable the service with `systemctl disable --now qnap8528-load-module.service`
-2. Delete the service unit file `/etc/systemd/system/qnap8528-load-module.service`
-3. use `make uninstall` to uninstall the kernel module
-4. Verify with `dkms status` that the module is no longer installed
+### 卸载模块
+1. 停止并禁用服务：`systemctl disable --now qnap8528-load-module.service`
+2. 删除服务单元文件：`/etc/systemd/system/qnap8528-load-module.service`
+3. 使用 `make uninstall` 卸载内核模块
+4. 使用 `dkms status` 确认模块已不再安装
 
-## How to use this module
+## 如何使用本模块
 
-### Module Parameter
-The module currently has 3 configuration parameters that can be set at load time:
+### 模块参数
+模块目前有 3 个可在加载时设置的配置参数：
 
 `skip_hw_check`:\
-Set to `false` by default, this prevents the module checking to see if a valid *IT8528* exists, the check is put there so that the module does not interact with an unknown device I/O ports more than it needs in the case that the module is loaded on the wrong machine. This parameter should not be set under normal conditions and is used mostly for debugging.
+默认 `false`，设为 true 可跳过模块对有效 *IT8528* 的检查。该检查是为了防止模块在错误的机器上加载时过多地访问未知设备的 I/O 端口。正常情况下不应设置此参数，主要用于调试。
 
 `blink_sw_only`:\
-Set to `false` by default, this prevents registering the hardware blink callbacks on the device so all blinking is done via software. In most cases this is not needed and is a remnant of testing the LED subsystem, however, since the LED bilking logic is a mess and some edge cases may exist, this parameter exists to prevent letting the EC blink the LEDs. The `ident` LED is an exception since its behavior is only to blink.
+默认 `false`，设为 true 可阻止在设备上注册硬件闪烁回调，所有闪烁都由软件完成。大多数情况下不需要，是测试 LED 子系统时的遗留产物，但由于 LED 闪烁逻辑混乱且可能存在一些边缘情况，此参数用于阻止 EC 闪烁 LED。`ident` LED 是例外，因为它的行为就是只闪烁。
 
 `preserve_leds`:\
-Set to `true` by default, this prevents the LED subsystem from turning of the LEDS when the module is unloaded. This is useful to keep enabled so that information can be conveyed by the LEDs even when then module is not loaded (for example, when shutting down, you might want the status LED to be a specific color and stay that way until the device has turned off).
+默认 `true`，可防止模块卸载时 LED 子系统关闭 LED。保持启用很有用，这样即使模块未加载（例如关机时），LED 也能传达信息（例如你可能希望状态 LED 保持特定颜色直到设备完全断电）。
 
-The pseudo-LED `panel_brightneess` which controls the brightness of all the LEDs is not affected by this parameter and always preserves its value on unloading the module.
+伪 LED `panel_brightness`（控制所有 LED 的亮度）不受此参数影响，卸载模块时始终保留其值。
 
-### Vital Product Data (VPD) Entries
-The VPD entries provide information about the device, known VPD entries can be read under `/sys/devices/platform/qnap8528/vpd`, the  following VPD entries are supported:
+### VPD（重要产品数据）条目
+VPD 条目提供设备信息，已知的 VPD 条目可在 `/sys/devices/platform/qnap8528/vpd` 下读取，支持以下 VPD 条目：
 
  - `backplane_date`
  - `backplane_manufacturer`
- - `backplane_model` - Used for locating device config
+ - `backplane_model` - 用于定位设备配置
  - `backplane_name`
  - `backplane_serial`
  - `backplane_vendor`
  - `enclosure_nickname`
- - `enclosure_serial` - This is the SN on the external sticker
+ - `enclosure_serial` - 即外壳贴纸上的序列号
  - `mainboard_date`
  - `mainboard_manufacturer`
- - `mainboard_model` - Used for locating device config
+ - `mainboard_model` - 用于定位设备配置
  - `mainboard_name`
  - `mainboard_serial`
  - `mainboard_vendor`
 
-### EC Firmware version and CPLD version
-Located under `/sys/devices/platform/qnap8528/ec`:
- - `fw_version` - Returns the EC firmware version
- - `cpld_version` - Returns the CPLD firmware
+### EC 固件版本与 CPLD 版本
+位于 `/sys/devices/platform/qnap8528/ec` 下：
+ - `fw_version` - 返回 EC 固件版本
+ - `cpld_version` - 返回 CPLD 固件版本
 
-### Energy-using Products (EuP) and Power Recovery modes
-*Not avaiable on all devices - configuration dependant*
-Located under `/sys/devices/platform/qnap8528/ec`, allows to control features such as Wake-on-LAN nd power recovery. When EuP mode is set to ON, Wake-on-LAN and auto power recovery is not available.
+### EuP 与电源恢复模式
+*并非所有设备都可用 - 取决于配置*
+位于 `/sys/devices/platform/qnap8528/ec` 下，用于控制网络唤醒（Wake-on-LAN）和电源恢复等功能。当 EuP 模式设为 ON 时，Wake-on-LAN 和自动电源恢复不可用。
 
-- `eup_mode` - Returns the current EuP mode on read, sets on write.
-- `power_recovery` - Returns the power recovery mode on read, sets on write.
+- `eup_mode` - 读取时返回当前 EuP 模式，写入时设置。
+- `power_recovery` - 读取时返回电源恢复模式，写入时设置。
 
-Valid Values for EuP mode:
-|Value| Mode
+EuP 模式的有效值：
+|值| 模式
 |-|-|
-|0| EuP mode is OFF (WOL/Power-Recovery available)
-|1| EuP mode is ON (WOL/Power-Recovery unavailable)
+|0| EuP 模式关闭（WOL/电源恢复可用）
+|1| EuP 模式开启（WOL/电源恢复不可用）
 
-Valid Values for power recovery options:
-|Value| Mode
+电源恢复选项的有效值：
+|值| 模式
 |-|-|
-|0| Keep device powered down
-|1| Power device back up
-|2| Enter last power state
+|0| 保持设备断电
+|1| 恢复设备供电
+|2| 恢复断电前状态
 
-### Buttons and switches
-Buttons and switches are represented as an input device. They report as `EV_KEY` events and can be read with standard software and libraries (such as `evtest`). The input device is always registered, physical buttons are dependant on QNAP device model.
+### 按键与开关
+按键和开关以 input 设备表示。它们以 `EV_KEY` 事件上报，可以用标准软件和库（如 `evtest`）读取。input 设备始终注册，物理按键取决于 QNAP 设备型号。
 
- The following buttons are supported:
- |Name|Event Code| Description|
+ 支持以下按键：
+ |名称|事件码| 描述|
  |-|-|-
- |Chassis Open|`BTN_0`| Chassis open switch
- |Reset|`BTN_1`| Reset button
- |USB Copy|`BTN_2`| Front panel USB copy button
+ |Chassis Open（机箱打开）|`BTN_0`| 机箱打开开关
+ |Reset（复位）|`BTN_1`| 复位按钮
+ |USB Copy（USB 一键复制）|`BTN_2`| 前面板 USB 复制按钮
 
-### Fan Reporting/Control and Temperature Sensors
-The fan and temperature sensors are exposed using the hwmon subsystem.
+### 风扇报告/控制与温度传感器
+风扇和温度传感器通过 hwmon 子系统暴露。
 
-The temperature sensors are enumerated at the module load time and are not part of the device configuration, a valid temperature sensor is a sensor with a values of between (not including) `0` and `128` (So  don't keep the NAS in the freezer when loading the module). From the research, this is the mapping between temperature sensors and their number (the exact location of the sensor depends on model and no mapping exists):
+温度传感器在模块加载时枚举，不属于设备配置的一部分；有效的温度传感器是数值介于（不含）`0` 和 `128` 之间的传感器（所以加载模块时不要把 NAS 放在冰箱里）。根据研究，温度传感器与其编号的映射如下（传感器的确切位置取决于型号，没有对应表）：
 
-|Temp Sensor Index|QNAP "Region"
+|温度传感器索引|QNAP "区域"
 |-|-
-|`temp0`, `temp1`| CPU sensors (note 1)|
-|`temp5` - `temp7`| System sensors
-|`temp10`, `temp11`| Redundant power sensor
-|`temp15` - `temp8`| Environment sensor
+|`temp0`、`temp1`| CPU 传感器（注 1）|
+|`temp5` - `temp7`| 系统传感器
+|`temp10`、`temp11`| 冗余电源传感器
+|`temp15` - `temp8`| 环境传感器
 
-Note 1: I'm not sure if this is the actual CPU temperatures on system what DO NOT have a "proper" processor (an Intel or AMD processor) as I do not own such as device, on units that have a "proper" processor, the CPU temperature unit is set to `DTS` and not `EC` and the sensor reports a value of unknown origin.
+注 1：不确定在没有"正规"处理器（Intel 或 AMD 处理器）的设备上这是否是实际 CPU 温度，因为作者没有这类设备；在有"正规"处理器的机型上，CPU 温度单位设为 `DTS` 而非 `EC`，传感器报告的数值来源不明。
 
-Fans inputs are registered according to device config and report their speed in RPM (under `/sys/class/hwmon/hwmonX/fanY_input`), fan control is done via PWM channels (under `/sys/class/hwmon/hwmonX/pwmX`),
+风扇输入按设备配置注册，转速以 RPM 报告（位于 `/sys/class/hwmon/hwmonX/fanY_input`），风扇控制通过 PWM 通道进行（位于 `/sys/class/hwmon/hwmonX/pwmX`）。
 
-An unimportant side-note: The EC controls fans in groups (multiple fans will be effected by a change to a single PWM channel), there are 4 PWM channels and for each group, if a fan exists in that group, the PWM group will have the same index as the first fan that exists in that group, so for fan #7 (which is in the second group that controls fans #6 and #7) a pwm channel `pwm7` will be created if fan #6 does not exist.:
+一个不重要的补充说明：EC 按组控制风扇（修改单个 PWM 通道会影响同组的多个风扇），共有 4 个 PWM 通道。对于每组，如果组内存在风扇，PWM 组的索引与该组中第一个存在的风扇相同，例如 7 号风扇（属于控制 6、7 号风扇的第二组）在 6 号风扇不存在时会创建 `pwm7` 通道：
 
-|PWM Group | Fans Controlled
+|PWM 组 | 控制的风扇
 |-|-
-Group 1|Fans 0-5
-Group 2|Fans 6, 7
-Group 3|Fans 20-25
-Group 4|Fans 30-35
+|第 1 组|风扇 0-5
+|第 2 组|风扇 6、7
+|第 3 组|风扇 20-25
+|第 4 组|风扇 30-35
 
-**Why fans are no enumerated at runtime:** \
-I experimented with enumerating the fans at runtime by using a combination of checking the fan status in the fan status EC register, checking that the PWM values are between `0` and `255` and that the reported RPM is not a junk value (such as `65535` on my device), however, the RPM check is not enough and the junk value is not always a MAX_SHORT or something nice that can be detected. This method of enumeration also extends the module load. If this feature is requested it will not be hard to add, please create an issue requesting it.
+**为什么不在运行时枚举风扇：**\
+作者尝试过在运行时枚举风扇：组合检查风扇状态 EC 寄存器中的风扇状态、检查 PWM 值在 `0` 到 `255` 之间、检查报告的 RPM 不是垃圾值（例如作者设备上的 `65535`）。但 RPM 检查不够充分，垃圾值不总是 MAX_SHORT 之类易于检测的值。这种枚举方式还会延长模块加载时间。如果需要此功能，实现起来并不难，请创建 issue 提出请求。
 
-### System LEDs Control
+### 系统 LED 控制
 
-System LEDs can be controlled via the standard Linux LED subsystem. For LEDs that have more than a single color (e.g. the *Status* LED), the brightness value dictates the color of the LED, so setting *Status* to `0` will turn it off, setting it to `1` will set it green and `2` would turn it red.
+系统 LED 可以通过标准 Linux LED 子系统控制。对于有多种颜色的 LED（例如 *Status* LED），亮度值决定 LED 的颜色，例如将 *Status* 设为 `0` 关闭，设为 `1` 为绿色，`2` 为红色。
 
-To blink the LEDs, use standard Linux Kernel LED triggers such as the `ledtrig_trimer`, `ledtrig_oneshot` and so on. If the blink rate chosen (`delay_on`/`delay_off`) is close to whats possible with hardware blink +-25% the module will ignore the exact rate provided and will use the hardware to blink the LEDs.  If blink timing is important (the HW blink is only +- 200ms at most off requested value) set `blink_sw_only=true` when loading the module to disable hardware acceleration. 
+要闪烁 LED，使用标准 Linux 内核 LED 触发器，如 `ledtrig_trimer`、`ledtrig_oneshot` 等。如果选择的闪烁速率（`delay_on`/`delay_off`）与硬件闪烁速率接近（±25% 以内），模块会忽略请求的精确速率并使用硬件闪烁 LED。如果闪烁时序很重要（硬件闪烁最多偏离请求值 ±200ms），加载模块时设置 `blink_sw_only=true` 禁用硬件加速。
 
-If an LED has multiple color, the blink color can be controlled by setting the correct brightness value either before or while blinking. To stop the blinking, a value of `0` needs to be written as the brightness value.
+如果 LED 有多种颜色，可以在闪烁前或闪烁期间设置正确的亮度值来控制闪烁颜色。要停止闪烁，需要向亮度值写入 `0`。
 
-Following is a list of supported leds (without the `qnap8528::` prefix):
-|Name|Device Name|Brightness Values|Notes
+以下是支持的 LED 列表（不含 `qnap8528::` 前缀）：
+|名称|设备名|亮度值|备注
 |-|-|-|-
-|Status|`status`|`0`,`1`,`2` for Off, On Green, On Red| Support blink, see note below
-|USB|`usb`|`0`,`1` for Off, On (Blue)| Support blink
-|Enclosure Identification|`ident`|`0`,`1` for Off, On (Flashing Green/Red) | Overrides all disk LEDs until disabled
-|JBOD Expansion|`jbod`|`0`,`1` for Off, On (Orange?/Blue)|
-|10GbE Expansion|`10GbE`|`0`,`1` for Off, On (Green?)|
-|Panel Brightness|`panel_brightness`|`0`-`100` for Off, Max Brightness| Affects all LEDs
+|Status（状态）|`status`|`0`、`1`、`2` 分别为关闭、绿色常亮、红色常亮| 支持闪烁，见下方注释
+|USB|`usb`|`0`、`1` 为关闭、亮起（蓝色）| 支持闪烁
+|Enclosure Identification（机箱定位）|`ident`|`0`、`1` 为关闭、亮起（红绿交替闪烁）| 启用时覆盖所有磁盘 LED，直到关闭
+|JBOD Expansion（JBOD 扩展）|`jbod`|`0`、`1` 为关闭、亮起（橙色？/蓝色）|
+|10GbE Expansion（10GbE 扩展）|`10GbE`|`0`、`1` 为关闭、亮起（绿色？）|
+|Panel Brightness（面板亮度）|`panel_brightness`|`0`-`100` 为关闭、最大亮度| 影响所有 LED
 
-***Status LED Note***\
-The status LED is a special case where it can blink red and green in an alternating pattern, a special attribute `blink_bicolor` is created (if hardware blink was not disabled) which when written to with any value (except an empty string) will set the the *Status* LEDs into the green-red blinking pattern. To disable this, set the brightness of the LED to anything else.
+***Status LED 注释***\
+Status LED 是一个特殊情况，它可以红绿交替闪烁。模块会创建一个特殊属性 `blink_bicolor`（前提是未禁用硬件闪烁），向其写入任何值（空字符串除外）都会让 *Status* LED 进入红绿交替闪烁模式。要停止该模式，将 LED 亮度设为其他任何值即可。
 
-**Why not use separate LED devices for each color?**\
-Since the LEDs are either ON or OFF and colors cannot be mixed, a design choice was made that each LED is represented by a single kernel LED device, this not just cuts down on the number of LED entries created in the `/sys/class/leds` directory (especially when having 2 LEDs per disk), but it also makes it easier to keep track of the states of two connected LEDs more manageable.
+**为什么不为每种颜色创建单独的 LED 设备？**\
+由于 LED 要么亮要么灭，颜色不能混合，设计决定每个 LED 用单个内核 LED 设备表示。这不仅减少了 `/sys/class/leds` 目录中创建的 LED 条目数量（尤其是每个磁盘有 2 个 LED 时），也更容易跟踪两个关联 LED 的状态。
 
-### Disk Slot LED Control
+### 磁盘槽位 LED 控制
 
-The disk slot LEDs are controlled in a similar way to the system *Status* LED, where the brightness dictates the color (if multiple colors are available). The slot LEDs are named according to their names in the QNAP device documentation and slot numbers are preserved matching the physical disk slot they belong to. The only name change is that when a disk slot that QNAP names with a generic *Disk X*, the module name `hddX` to denote its type. The following table shows example slot names:
+磁盘槽位 LED 的控制方式与系统 *Status* LED 类似，亮度值决定颜色（如有多种颜色）。槽位 LED 按 QNAP 设备文档中的名称命名，槽位编号与它们所属的物理磁盘槽位保持一致。唯一的名称变化是：QNAP 用通用的 *Disk X* 命名的磁盘槽位，模块用 `hddX` 表示其类型。下表是槽位名称示例：
 
-|QNAP Name|Module LED Name
+|QNAP 名称|模块 LED 名称
 |-|-
 |Disk X| `hddX`
 |SSD X| `ssdX`
 |M.2 SSD X| `m2ssdX`
 |U.2 SSD X| `u2ssdX`
 
-Apart from that, there are a few other notes about disk slot LEDs for various device models:
+此外，还有几条关于不同设备型号磁盘槽位 LED 的说明：
 
-**Disk slots don't always have LEDs**\
-Some of the LEDs for disk slots are controlled by other hardware, and if so they are not exposed my this module (e.g. the *TES-1885U* only has EC LED control for 6/18 of the disks, the remaining 12 are controlled by another device). Or, the slot LEDs may simply not exist such as for some internal M.2 drives (e.g. *TS-855EU* which as 2 internal M.2 disks). Please check the *Disk LEDs* column in the supported models table to check how many disk LEDs are available.
+**磁盘槽位不一定有 LED**\
+某些磁盘槽位的 LED 由其他硬件控制，如果是这样，本模块不会暴露它们（例如 *TES-1885U* 只有 6/18 个磁盘的 LED 由 EC 控制，其余 12 个由其他设备控制）。或者，槽位 LED 可能根本不存在，例如某些内置 M.2 硬盘（如 *TS-855EU* 有 2 个内置 M.2 磁盘）。请查看支持型号表中的 *Disk LEDs* 列，确认有多少磁盘 LED 可用。
 
-**Some devices do not have bi-color LEDs**\
-Some devices, such as the *TS-873AEU* do not have a green LEDs for the disks (that are controlled by the EC) only a red LEDs. In such a case (and vice-versa, if no red LED exists, only green), the brightness value written to the disk slot LED would turn on/blink the LED that does exist, so if no green LED exists but the value `1` is written (and not `2`), the red LED will illuminate instead.
+**某些设备没有双色 LED**\
+某些设备，如 *TS-873AEU*，磁盘（由 EC 控制的）只有红色 LED 而没有绿色 LED。在这种情况下（反之亦然，如果没有红色 LED，只有绿色），写入磁盘槽位 LED 的亮度值会点亮/闪烁实际存在的那个 LED，所以如果没有绿色 LED 而写入值 `1`（而不是 `2`），会点亮红色 LED。
 
-**Disk slot drive activity blinking**\
-Some devices (such as the *TS-473A*) blink the green disk slot LED to indicate the disk is being accessed, however, due to the architecture of the backplane, this "works out-of-the-box" behavior only works for some of the disk drives (on my NAS, disks 1 and 2, and disks 3 and 4 stay static green), unfortunately there is no known way (to me, currently) to disable this blinking if it's unwanted, the blinking will happen no matter the value set to activity blink register in the EC. However, the activity blinking is effected by turning the green LED off completely.
+**磁盘槽位活动闪烁**\
+某些设备（如 *TS-473A*）在磁盘被访问时闪烁绿色槽位 LED，但由于背板架构的原因，这种"开箱即用"的行为只对部分磁盘有效（作者的 NAS 上 1、2 号盘闪烁，3、4 号盘保持绿色常亮）。不幸的是（作者目前）不知道如何禁用这种不希望出现的闪烁，无论向 EC 中的活动闪烁寄存器写入什么值都会闪烁。不过，完全关闭绿色 LED 可以阻止活动闪烁。
 
 
-### Possible Future Feature
-- Adding SATA disk power control for hotswapping disks
+### 未来可能的功能
+- 添加 SATA 磁盘电源控制以支持热插拔磁盘
 
-## Supported Models
+## 支持的型号
 
-The following table lists all devices that have a valid configuration in the module and should
-work out-of-the-box. If you cannot find your model here, it either does not yet have a configuration entry
-or does not use the IT8528 chip. Please check the Q&A for more information. 
+下表列出了模块中具有有效配置、开箱即用的所有设备。如果你在表中找不到你的型号，要么是它还没有配置条目，要么是它不使用 IT8528 芯片。更多信息请查看问答部分。
 
-Note that some models that have "extra letters" these extra letters are not listed in this list
-under the model name column if they are not reflected in the configuration under `MODEL_NAME` or `DISPLAY_FIXED_MODEL_NAME`,
-the driver may still work fine detecting it as the base model without the extra letters. 
+注意，某些型号带有"额外字母"，如果这些字母未体现在配置的 `MODEL_NAME` 或 `DISPLAY_FIXED_MODEL_NAME` 中，则不会列在型号名称列下，驱动可能仍能正常工作，将其识别为不带额外字母的基础型号。
 
-|Model Name|MB Code|BP Code|Disk LEDs|Notes
+|型号名称|MB 码|BP 码|磁盘 LED|备注
 |-|-|-|-|-|
 |TVS-874|B6490|Q0AA0|10/10 |
 |TVS-674|B6490|Q0BK0|8/8 |
@@ -291,7 +327,7 @@ the driver may still work fine detecting it as the base model without the extra 
 |TVS-H874X|B6492|Q0AA0|10/10 |
 |TVS-H674X|B6492|Q0BK0|8/8 |
 |TS-983XU|Q00I1|Q00X0|9/9 |
-|TS-2888X|Q00Q0|Q00S0|28/28 | ❗3rd code `Q00R0`, See *3
+|TS-2888X|Q00Q0|Q00S0|28/28 | ❗第 3 代码 `Q00R0`，见 *3
 |TS-2483XU|Q00V1|Q00W0|24/24 |
 |TVS-872XT|Q0120|Q0160|10/10 |
 |TVS-672XT|Q0120|Q0170|8/8 |
@@ -299,8 +335,8 @@ the driver may still work fine detecting it as the base model without the extra 
 |TVS-872X|Q0121|Q0160|10/10 |
 |TVS-672X|Q0121|Q0170|8/8 |
 |TS-2490FU|Q03X0|Q04K0|24/24 |
-|TNS-1083X|Q0410|Q0490|10/12 | ⚠️ See *1 ❗3rd code `Q04U0`, See *3
-|TNS-C1083X|Q0411|Q0490|10/12 | ⚠️ See *1 ❗3rd code `Q04U0`, See *3
+|TNS-1083X|Q0410|Q0490|10/12 | ⚠️ 见 *1 ❗第 3 代码 `Q04U0`，见 *3
+|TNS-C1083X|Q0411|Q0490|10/12 | ⚠️ 见 *1 ❗第 3 代码 `Q04U0`，见 *3
 |TVS-872N|Q0420|Q0160|10/10 |
 |TVS-672N|Q0420|Q0170|8/8 |
 |TVS-472X|Q0420|Q0180|6/6 |
@@ -310,8 +346,8 @@ the driver may still work fine detecting it as the base model without the extra 
 |TS-873AU|Q0520|Q05G1|8/8 |
 |TS-1273AU-RP|Q0520|Q0670|12/12 |
 |TS-873AU-RP|Q0520|Q0671|8/8 |
-|TDS-2489FU|Q0530|Q0590|24/26 | ⚠️ See *1
-|TDS-2489FU R2|Q0531|Q0590|24/26 | ⚠️ See *1
+|TDS-2489FU|Q0530|Q0590|24/26 | ⚠️ 见 *1
+|TDS-2489FU R2|Q0531|Q0590|24/26 | ⚠️ 见 *1
 |TS-886|Q05S0|Q0650|10/10 |
 |TS-686|Q05S0|Q0660|8/8 |
 |TS-886|Q05S1|Q0650|10/10 |
@@ -320,9 +356,9 @@ the driver may still work fine detecting it as the base model without the extra 
 |TVS-1288X|Q05W0|Q05K0|14/14 |
 |TS-3088XU|Q06X0|Q06Y0|30/30 |
 |TS-973AX|Q0711|Q0760|9/9 |
-|TS-873A|Q07D0|Q07L0|10/10 |✅ Tested, Thank you @calypso
-|TS-673A|Q07D0|Q07M0|8/8 |✅ Tested, Thank you @IT-Ralph
-|TS-473A|Q07D0|Q07N0|6/6 |  ✅ Tested, by me. 
+|TS-873A|Q07D0|Q07L0|10/10 |✅ 已测试，感谢 @calypso
+|TS-673A|Q07D0|Q07M0|8/8 |✅ 已测试，感谢 @IT-Ralph
+|TS-473A|Q07D0|Q07N0|6/6 |  ✅ 已测试（作者本人）
 |TS-1655|Q07Z1|Q08G0|18/18 |
 |TS-2287XU|Q0840|Q08A0|22/22 |
 |TS-1887XU|Q0840|Q0950|18/18 |
@@ -330,56 +366,56 @@ the driver may still work fine detecting it as the base model without the extra 
 |TS-3087XU|Q08H0|Q08Z0|30/30 |
 |TS-1290FX|Q09A0|Q09C0|12/12 |
 |TS-1090FU|Q09B0|Q09I0|10/10 |
-|TS-873AEU|Q0AK0|Q0AO0|8/10 | ⚠️ See *1, See *2
-|TS-873AEU-RP|Q0AK0|Q0AO1|8/10 | ⚠️ See *1, See *2
+|TS-873AEU|Q0AK0|Q0AO0|8/10 | ⚠️ 见 *1、*2
+|TS-873AEU-RP|Q0AK0|Q0AO1|8/10 | ⚠️ 见 *1、*2
 |TS-1886XU R2|Q0B50|Q0950|18/18 |
 |TVS-474|Q0BB0|Q0BL0|6/6 |
-|TS-855EU|Q0BT0|Q0BU0|8/10 | ⚠️ See *1
+|TS-855EU|Q0BT0|Q0BU0|8/10 | ⚠️ 见 *1
 |TS-655X|Q0CH0|Q0CI0|8/8 |
 |TS-855X|Q0CH0|Q0CJ0|10/10 |
-|TES-1885U|QX540|QY270|6/18 | ⚠️ See *1
-|TES-3085U|QX541|QY510|6/30 | ⚠️ See *1
+|TES-1885U|QX540|QY270|6/18 | ⚠️ 见 *1
+|TES-3085U|QX541|QY510|6/30 | ⚠️ 见 *1
 |TS-1685|QY380|QY390|22/22 |
 |TES-1685-SAS|QY380|QY390|22/22 |
 |TS-977XU|QZ480|Q0060|9/9 |
-|TS-1277XU|QZ490|QZ550| 12/12 (in testing: 8/12)  |✅ Tested, thank you @mmastrac, ⚠️ reported notes *1 *2 for disks 9-12. 
+|TS-1277XU|QZ490|QZ550| 12/12（测试中：8/12）|✅ 已测试，感谢 @mmastrac，磁盘 9-12 报告 *1 *2 情况
 |TS-877XU|QZ490|QZ551|8/8 |
 |TS-1677XU|QZ491|QZ540|16/16 |
 |TS-2477XU|QZ500|Q0070|24/24 |
 |TS-1683XU|QZ601|Q0040|16/16 |
 |TS-1283XU|QZ601|Q00M0|12/12 |
 |TS-883XU|QZ601|Q00M1|8/8 |
-|TVS-875U|SAP00|SBO60|8/10 | ⚠️ See *1
-|TVS-1275U|SAP00|SBO70|12/14 | ⚠️ See *1
-|TVS-1675U|SAP00|SBO80|16/18 | ⚠️ See *1
-|TS-464|Q07R1|Q08F0|4/6 |✅ Tested, thank you @adyanth; Requires `skip_hw_check` ⚠️ See *1 See *2 
-|TS-464U|Q08S0|QY740|4/4 |Might require `skip_hw_check` ⚠️ See *2
-|TS-464T4|Q0910|Q08F0|6/6 |Might require `skip_hw_check` ⚠️ See *2
-|TS-464C|SAQ93|SBR00|6/6 |Might require `skip_hw_check` ⚠️ See *2
-|TS-464C2|SAQ95|SBR00|6/6 |Might require `skip_hw_check` ⚠️ See *2
-TS-1264U|Q08R0|Q08X0|12/12 | ⚠️ See *2
-|TS-464U|Q08S0|QY740|4/4 | ⚠️ See *2
-|TS-464EU|Q0930|*N/A*|6/6 |✅ Tested, thank you @L3nny5; Requires `skip_hw_check` ⚠️ See *2
-|TS-864EU|Q0AN0|Q0AS0|8/8 | ⚠️ See *2
+|TVS-875U|SAP00|SBO60|8/10 | ⚠️ 见 *1
+|TVS-1275U|SAP00|SBO70|12/14 | ⚠️ 见 *1
+|TVS-1675U|SAP00|SBO80|16/18 | ⚠️ 见 *1
+|TS-464|Q07R1|Q08F0|4/6 |✅ 已测试，感谢 @adyanth；需要 `skip_hw_check` ⚠️ 见 *1、*2
+|TS-464U|Q08S0|QY740|4/4 |可能需要 `skip_hw_check` ⚠️ 见 *2
+|TS-464T4|Q0910|Q08F0|6/6 |可能需要 `skip_hw_check` ⚠️ 见 *2
+|TS-464C|SAQ93|SBR00|6/6 |可能需要 `skip_hw_check` ⚠️ 见 *2
+|TS-464C2|SAQ95|SBR00|6/6 |可能需要 `skip_hw_check` ⚠️ 见 *2
+|TS-1264U|Q08R0|Q08X0|12/12 | ⚠️ 见 *2
+|TS-464U|Q08S0|QY740|4/4 | ⚠️ 见 *2
+|TS-464EU|Q0930|*N/A*|6/6 |✅ 已测试，感谢 @L3nny5；需要 `skip_hw_check` ⚠️ 见 *2
+|TS-864EU|Q0AN0|Q0AS0|8/8 | ⚠️ 见 *2
 |TS-451D2|SAO51|SBK41|4/4 |  
 |TS-451D|SAO50|SBK40|4/4 |  
-|TS-453DMINI|SAO40|*N/A*|4/4 | ⚠️ See 2 
-|TBS-453DX|QZ530|*N/A*|4/4 | ⚠️ See 2 
-|HS-453DX|QZ290|*N/A*|4/4 | ⚠️ See 2 
+|TS-453DMINI|SAO40|*N/A*|4/4 | ⚠️ 见 2 
+|TBS-453DX|QZ530|*N/A*|4/4 | ⚠️ 见 2 
+|HS-453DX|QZ290|*N/A*|4/4 | ⚠️ 见 2 
 |TS-ALTO4|Q05X0|Q06A0|2/2 |  
-|TS-253D|Q05H0|QY570|2/2 |  ✅ Tested, thank you @Atomique13,@nader-eloshaiker; Requires `skip_hw_check`
+|TS-253D|Q05H0|QY570|2/2 |  ✅ 已测试，感谢 @Atomique13、@nader-eloshaiker；需要 `skip_hw_check`
 |TS-251D|Q04W1|QY570|2/2 |  
 |TS-653D|Q04O0|Q04N0|6/6 |  
-|TS-453D|Q04M0|QY581|4/4 | ✅ Tested; thank you Andres R.; Requires `skip_hw_check`⚠️ See 2
+|TS-453D|Q04M0|QY581|4/4 | ✅ 已测试，感谢 Andres R.；需要 `skip_hw_check` ⚠️ 见 2
 |TVS-951N|SAN30|SBN10|9/9|
-|TVS-951X|Q0090|Q00A0|9/9|✅ Tested
-|TS-451A|QX690|QX700|4/4 | ✅ Tested; thank you @kikakeule
+|TVS-951X|Q0090|Q00A0|9/9|✅ 已测试
+|TS-451A|QX690|QX700|4/4 | ✅ 已测试，感谢 @kikakeule
 |TS-251A|QX690|QX710|2/2 |
-|TS-453BMINI|QY600|*N/A*|4/4 |✅ Tested; thank you @gzxiexl ⚠️ See 2
-|TS-453B|QZ060|QZ070|4/4 | ⚠️ See 2
+|TS-453BMINI|QY600|*N/A*|4/4 |✅ 已测试，感谢 @gzxiexl ⚠️ 见 2
+|TS-453B|QZ060|QZ070|4/4 | ⚠️ 见 2
 |TS-253BE|QY472|QY570|2/2 |
-|TS-453BE|QY472|QY580|4/4 | ⚠️ See 2
-|TS-653B|QY471|QY590|6/6 | ⚠️ See 2
+|TS-453BE|QY472|QY580|4/4 | ⚠️ 见 2
+|TS-653B|QY471|QY590|6/6 | ⚠️ 见 2
 |TS-253B|QY470|QY570|2/2 |
 |TS-1277XU|QZ490|QZ550|12/12 |
 |TS-1277XU|QZ492|QZ550|12/12 |
@@ -402,19 +438,19 @@ TS-1264U|Q08R0|Q08X0|12/12 | ⚠️ See *2
 |TS-977XU|QZ481|Q0060|9/9 |
 |TS-977XU|QZ482|Q0060|9/9 |
 |TBS-464|Q07X0|N/A|4/4 |
-|TS-664|Q07R2|Q07S0|6/8 | ⚠️ See *1 ⚠️ See 2
-|TS-664|Q07R7|Q07S0|6/8 | ⚠️ See *1 ⚠️ See 2
-|TS-564|SAQ10|SBP90|5/5 | ⚠️ See 2
-|TS-464|Q07R6|Q08F0|4/6 | ⚠️ See *1 ⚠️ See 2
-|TS-462C|SAQ92|SBR00|4/4 | ⚠️ See 2
-|TS-462|Q07R4|Q08F0|4/6 | ⚠️ See *1 ⚠️ See 2
+|TS-664|Q07R2|Q07S0|6/8 | ⚠️ 见 *1 ⚠️ 见 2
+|TS-664|Q07R7|Q07S0|6/8 | ⚠️ 见 *1 ⚠️ 见 2
+|TS-564|SAQ10|SBP90|5/5 | ⚠️ 见 2
+|TS-464|Q07R6|Q08F0|4/6 | ⚠️ 见 *1 ⚠️ 见 2
+|TS-462C|SAQ92|SBR00|4/4 | ⚠️ 见 2
+|TS-462|Q07R4|Q08F0|4/6 | ⚠️ 见 *1 ⚠️ 见 2
 |TS-364|Q08E0|Q08T0|5/5 |
 |TS-264C|SAQ91|SBQ10|4/4 |
-|TS-264|Q07R5|Q09N0|2/4 | ⚠️ See *1
-|TS-264|Q07R0|Q09N0|2/4 | ⚠️ See *1
+|TS-264|Q07R5|Q09N0|2/4 | ⚠️ 见 *1
+|TS-264|Q07R0|Q09N0|2/4 | ⚠️ 见 *1
 |TS-262C|SAQ90|SBQ10|2/2 |
-|TS-262|Q07R3|Q09N0|2/4 | ⚠️ See *1
-|TS-453A|QX850|QX670|4/4 | ⚠️ See *4
+|TS-262|Q07R3|Q09N0|2/4 | ⚠️ 见 *1
+|TS-453A|QX850|QX670|4/4 | ⚠️ 见 *4
 |TS-853A|QX470|QX520|8/8 |
 |TS-253A|QX960|QY010|2/2 |
 |TBS-453A|QX910|N/A|4/4 |
@@ -422,7 +458,7 @@ TS-1264U|Q08R0|Q08X0|12/12 | ⚠️ See *2
 |TS-653A|QX470|QX660|6/6 |
 |TS-453A|QX471|QX670|4/4 |
 |TS-553AS|QX370|N/A|5/5 |
-|TVS-473e|QY030|QY040|6/6 | ⚠️ See *5
+|TVS-473e|QY030|QY040|6/6 | ⚠️ 见 *5
 |TVS-873e|QY030|QY060|10/10 |
 |TVS-673e|QY030|QY050|8/8 |
 |TS-473|QY032|QY040|6/6 |  
@@ -431,48 +467,48 @@ TS-1264U|Q08R0|Q08X0|12/12 | ⚠️ See *2
 |TS-673|QY031|QY050|8/8 |  
 |TS-473|QY031|QY040|6/6 |
 |TS-877|QZ140|QZ220|8/8 |
-|TS-466C|SAQ94|SBR00|6/6 | ⚠️ See 2
-|TES-1885U|QX540|QY270|6/18 | ⚠️ See *1
+|TS-466C|SAQ94|SBR00|6/6 | ⚠️ 见 2
+|TES-1885U|QX540|QY270|6/18 | ⚠️ 见 *1
 |TS-1886XU|Q0471|Q04L0|18/18 |
 |TS-1886XU|Q0470|Q04L0|18/18 |
 |TS-1886XU R2|Q0B50|Q0950|18/18 |
-|TES-3085U|QX541|QY510|6/30 | ⚠️ See *1
+|TES-3085U|QX541|QY510|6/30 | ⚠️ 见 *1
 |BA-800|B6493|Q0AA0|10/10 |
 |BA-400|Q0BB1|Q0BL0|6/6 |
 |BA-600|B6493|Q0BK0|8/8 |
-|Qu605|SA1450|SB1360|4/8| ⚠️ See 2
+|Qu605|SA1450|SB1360|4/8| ⚠️ 见 2
 
-*1 Some or all disks LEDs are managed by other hardware (not the EC), if the model is missing 2 disks (e.g `8/10`), it's most likely the internal M.2/NVME ports that do not have an LED associated with them.\
-*2 Some or all of the disks do not have a present or error (green/red) LED.\
-*3 This device config file contains a 3rd code number which is not checked or tested. Might hint at use of VPD table 3 and 4? \
-*4 Device serial number can be either located in MB VPD or network card. \
-*5 This model has 4 different configuration options (4/6 disks, 1/2 fans, partial disk blinking, CPU temp reported by EC or DTS and serial number reported from NET and VPD) due to them all having the same hardware IDs, the config in qnap8528 module supports 6 disks, 2 fans and no blinking of disk LEDs. Note that of hardware that does not have support for the 2 extra M.2 and only have a single fan there will be pseudo LEDs and a fan created. 
+*1 部分或全部磁盘 LED 由其他硬件（而非 EC）管理；如果某型号少了 2 个磁盘 LED（如 `8/10`），大概率是内部 M.2/NVME 接口没有对应 LED。\
+*2 部分或全部磁盘没有在位（绿色）或故障（红色）LED。\
+*3 该设备配置文件中包含第 3 个代码，未检查也未测试，可能暗示使用 VPD 表 3 和 4？\
+*4 设备序列号可能位于主板 VPD 或网卡中。\
+*5 该型号因硬件 ID 相同而存在 4 种不同配置选项（4/6 盘、1/2 风扇、部分磁盘闪烁、CPU 温度由 EC 或 DTS 报告、序列号来自 NET 和 VPD），qnap8528 模块中的配置支持 6 盘、2 风扇、磁盘 LED 不闪烁。注意：不支持 2 个额外 M.2 且只有单个风扇的硬件会创建伪 LED 和一个风扇。
 
-## Question and Answers
+## 问答
 
-**Q.** **I have a device that has not been tested yet, how can I be sure that everything is working properly?**\
-**A.** *Install the without the `systemd` service and check the functionality, read VPD entries, check the power recovery and EuP modes (if applicable), test setting the different LEDs and check that hwmon information seems correct, you might want to keep `dmesg` up and check that there are no errors reported in the process, then, let us know via an issue if you have any problems or that everything seems OK and it has been tested.*
+**问：我有一台尚未测试过的设备，如何确保一切功能正常？**\
+**答：** *安装时不要使用 `systemd` 服务，然后检查各项功能：读取 VPD 条目，检查电源恢复和 EuP 模式（如适用），测试设置各个 LED，确认 hwmon 信息看起来正确。建议同时开着 `dmesg`，确认过程中没有报错。然后通过 issue 告知我们一切正常（已测试）或存在的问题。*
 
-**Q.** **What environment was this module developed in?**\
-**A.** *This module was developed and tested primarily on Debian 12 (bookworm), Linux kernel version `6.1.0-18` on the amd64 based TS-473A NAS device, however the module was also compiled successfully under Arch Linux and Manjaro*.
+**问：本模块的开发环境是什么？**\
+**答：** *本模块主要在 Debian 12（bookworm）、Linux 内核 `6.1.0-18`、amd64 架构的 TS-473A NAS 设备上开发和测试，但模块也在 Arch Linux 和 Manjaro 上编译成功。*
 
-**Q.** **Can I get a `.deb`, `.rpm` (or other package format) file?**\
-**A.** *Hopefully Soon! I am working (as time permits) on creating packages for different NAS OS flavours (where possible)*
+**问：能提供 `.deb`、`.rpm`（或其他格式）的软件包吗？**\
+**答：** *希望能尽快！作者正在（时间允许时）为不同的 NAS 操作系统制作软件包（在可能的情况下）。*
 
-**Q.** **I don't see my QNAP model in the table of supported devices, what to do?**\
-**A.** *Either the device does not use the IT8528 chip or I missed it when generating the config, feel free to open a new issue and report this with as much information about the model.*
+**问：支持的设备表中没有我的 QNAP 型号，怎么办？**\
+**答：** *要么该设备不使用 IT8528 芯片，要么作者生成配置时遗漏了它。请创建新的 issue 报告，并尽可能详细地提供该型号的信息。*
 
-**Q.** **What is this `MB Code` and `BP Code`?**\
-**A.** *These are the model codes stored in the devices VPD tables, an `MB` code is the product code of the mainboard (motherboard) and the `BP` code is for the backplane. These codes are used to locate the correct configuration for the device*, some devices might share a code, such as the `TS-X73A` family that share the mainboard code of `Q07D0` but have different backplane codes depending on the number of disks, the codes in the VPD tables are actually longer, and contain a revision number, but that does not seem to change the configuration.
+**问：什么是 `MB Code` 和 `BP Code`？**\
+**答：** *它们是存储在设备 VPD 表中的型号代码。`MB` 码是主板（motherboard）的产品代码，`BP` 码是背板（backplane）的代码。这些代码用于定位设备的正确配置。有些设备共享同一代码，例如 TS-X73A 系列共享主板代码 `Q07D0`，但根据磁盘数量不同有不同的背板代码。VPD 表中的代码实际更长，包含修订号，但修订号似乎不影响配置。*
 
-**Q.** **I have loaded the module but the fans speeds don't change with temperature rise/fall, what's wrong?**\
-**A.** *This module does not decide how to control the fans, it only exposes the fan controls and reporting for third part scripts*
+**问：模块加载后风扇转速不随温度升降而变化，怎么回事？**\
+**答：** *本模块不决定如何控制风扇，它只暴露风扇控制和报告接口供第三方脚本使用。*
 
-**Q.** **I have loaded the module but the disk LEDs are not blinking when disk activity is happening, what's wrong?**\
-**A.** *This module does not blink the disk activity LEDs when disks are accessed, this was a possible feature, however no proper way was found to link a physical disk slot to a disk device, so this was left for the user to deice how to do it, I personally was thinking of maybe using System Taps or similar to trigger a oneshot event, in addition, changes made to the Linux kernel make it hard to hook the disk block-IO interface without inviting instability to the system*
+**问：模块加载后磁盘活动时磁盘 LED 不闪烁，怎么回事？**\
+**答：** *本模块不会在磁盘被访问时闪烁磁盘活动 LED。这曾经是一个备选功能，但没有找到将物理磁盘槽位与磁盘设备关联的正确方法，所以留给用户自行决定如何实现（作者个人考虑过使用 System Taps 或类似工具触发 oneshot 事件）。此外，Linux 内核的变化使得挂钩磁盘块 IO 接口很容易导致系统不稳定。*
 
-**Q.** **There seem to be things missing (a fan, an HDD led, etc...) why?**\
-**A.** *It's most likely that that specific sensor/fan/LED is not managed by the EC, if you think this is a configuration error, report it.*
+**问：似乎缺少了一些东西（一个风扇、一个 HDD LED 等），为什么？**\
+**答：** *很可能该传感器/风扇/LED 不受 EC 管理。如果你认为是配置错误，请报告。*
 
-**Q.** **I need/want feature XYZ, can you please add support for it?**\
-**A.** *Depends on the feature, if it's part of the IT8528 EC responsibility and an API to reverse engineer is available, we can try, create an Issue contain all information.*
+**问：我需要/想要 XYZ 功能，能添加支持吗？**\
+**答：** *取决于具体功能。如果它属于 IT8528 EC 的职责范围，且有可用于逆向的 API，我们可以尝试。请创建包含所有信息的 issue。*
