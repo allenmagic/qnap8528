@@ -89,7 +89,7 @@ nix flake check           # 以 flake check 方式运行同一构建
 ### NixOS 打包（flake）
 
 - `flake.nix` — 输出 `overlays.default`、`nixosModules.default`、`packages`/`checks`（x86_64-linux）。`inputs.nixpkgs`（nixos-26.05 稳定分支）只用于仓库内 `nix build`；作为 flake 输入被使用时，模块针对宿主系统自己的 nixpkgs/内核编译。
-- `nix/overlay.nix` — 扩展 `linuxPackagesFor`，把 `qnap8528` 注入每个内核包集合，使 `config.boot.kernelPackages.qnap8528` 始终对应当前运行内核。
+- `nix/overlay.nix` — 扩展 `linuxKernel.packagesFor`，把 `qnap8528` 注入每个内核包集合，使 `config.boot.kernelPackages.qnap8528` 始终对应当前运行内核（nixos-26.05 起顶层 linuxPackages 由 linuxKernel.packagesFor 构建，旧的 linuxPackagesFor 包装已失效）。
 - `nix/qnap8528.nix` — 包定义：`src = ../.`（仓库根），版本号运行时从 `dkms.conf` 解析（不新增同步点）；`buildPhase` 为 `make -C src KERNEL_DIR=...`；安装到 `$out/lib/modules/<modDirVersion>/extra/`，depmod 由 NixOS 的 `makeModulesClosure` 处理。
 - `nix/module.nix` — NixOS 模块 `hardware.qnap8528`：`enable` + `skipHwCheck`/`blinkSwOnly`/`preserveLeds` 选项（合成为 `boot.extraModprobeConfig`），并自动引入 overlay、设置 `boot.extraModulePackages` 与 `boot.kernelModules`。
 - NixOS 下不使用 DKMS（等效 AUTOINSTALL 行为：内核更新时自动针对新内核重编译 `extraModulePackages`）；上面的"DKMS 内核自动更新处理"一节仅适用于 Debian 系。
